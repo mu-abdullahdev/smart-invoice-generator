@@ -1,5 +1,10 @@
-// Smart Invoice Generator — Day 1
-// Business + client details, items, live totals, invoice preview.
+// Smart Invoice Generator — Day 2
+// Auto invoice numbers, due date, tax / discount modes,
+// and saving invoices in the browser (localStorage).
+
+const DRAFT_KEY = "sig-draft-v1";
+const SAVED_KEY = "sig-invoices-v1";
+const COUNTER_KEY = "sig-invoice-counter-v1";
 
 let items = [
   { desc: "Website design", qty: 1, price: 250 },
@@ -8,6 +13,34 @@ let items = [
 
 const $ = (id) => document.getElementById(id);
 const money = (n) => "$" + (Number(n) || 0).toFixed(2);
+const esc = (s) =>
+  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const toISODate = (d) => d.toISOString().slice(0, 10);
+const prettyDate = (iso) => {
+  if (!iso) return "";
+  const d = new Date(iso + "T00:00:00");
+  return isNaN(d) ? iso : d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+};
+
+// --- Invoice numbers: INV-2026-001, auto-increments on every save ---
+function nextInvoiceNumber() {
+  const year = new Date().getFullYear();
+  const last = Number(localStorage.getItem(COUNTER_KEY) || 0);
+  return `INV-${year}-${String(last + 1).padStart(3, "0")}`;
+}
+function bumpInvoiceCounter() {
+  localStorage.setItem(COUNTER_KEY, String(Number(localStorage.getItem(COUNTER_KEY) || 0) + 1));
+}
+
+// --- Totals: tax % on subtotal, discount either % or fixed amount ---
+function calcTotals() {
+  const subtotal = items.reduce((s, it) => s + it.qty * it.price, 0);
+  const tax = subtotal * ((Number($("taxRate").value) || 0) / 100);
+  const dVal = Number($("discount").value) || 0;
+  const discount = $("discountType").value === "percent" ? (subtotal * dVal) / 100 : dVal;
+  const total = Math.max(0, subtotal + tax - discount);
+  return { subtotal, tax, discount, total };
+}
 
 function renderItems() {
   const body = $("itemsBody");
@@ -15,7 +48,7 @@ function renderItems() {
   items.forEach((it, i) => {
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td><input value="${it.desc}" data-i="${i}" data-f="desc" placeholder="Service / product"></td>
+      <td><input value="${esc(it.desc)}" data-i="${i}" data-f="desc" placeholder="Service / product"></td>
       <td><input type="number" min="0" value="${it.qty}" data-i="${i}" data-f="qty"></td>
       <td><input type="number" min="0" step="0.01" value="${it.price}" data-i="${i}" data-f="price"></td>
       <td>${money(it.qty * it.price)}</td>
@@ -39,10 +72,7 @@ function renderItems() {
 }
 
 function renderPreview() {
-  const subtotal = items.reduce((s, it) => s + it.qty * it.price, 0);
-  const tax = subtotal * ((Number($("taxRate").value) || 0) / 100);
-  const discount = Number($("discount").value) || 0;
-  const total = Math.max(0, subtotal + tax - discount);
+  const { subtotal, tax, discount, total } = calcTotals();
 
   $("subtotal").textContent = money(subtotal);
   $("taxAmount").textContent = money(tax);
@@ -52,25 +82,141 @@ function renderPreview() {
   $("pvBiz").textContent = $("bizName").value || "Your Business";
   $("pvBizMeta").textContent = [$("bizEmail").value, $("bizAddress").value].filter(Boolean).join(" · ");
   $("pvNo").textContent = $("invNo").value || "";
-  $("pvDate").textContent = $("invDate").value || "";
+  $("pvDate").textContent = $("invDate").value ? "Date: " + prettyDate($("invDate").value) : "";
+  $("pvDue").textContent = $("dueDate").value ? "Due: " + prettyDate($("dueDate").value) : "";
   $("pvClient").textContent = [$("clientName").value, $("clientEmail").value].filter(Boolean).join(" · ") || "—";
+  $("pvSubtotal").textContent = money(subtotal);
+  $("pvTax").textContent = money(tax);
+  $("pvDiscount").textContent = money(discount);
   $("pvTotal").textContent = money(total);
   $("pvItems").innerHTML = items
-    .map((it) => `<tr><td>${it.desc || "—"}</td><td>${it.qty}</td><td>${money(it.price)}</td><td>${money(it.qty * it.price)}</td></tr>`)
+    .map((it) => `<tr><td>${esc(it.desc) || "—"}</td><td>${it.qty}</td><td>${money(it.price)}</td><td>${money(it.qty * it.price)}</td></tr>`)
     .join("");
 
   // Keep the amounts column in the editor in sync without rebuilding inputs.
   document.querySelectorAll("#itemsBody tr").forEach((tr, i) => {
     if (items[i]) tr.children[3].textContent = money(items[i].qty * items[i].price);
   });
+
+  saveDraft();
 }
 
-document.getElementById("addItemBtn").addEventListener("click", () => {
+// --- Draft: whatever is typed is restored when the page is reopened ---
+function collectForm() {
+  return {
+    bizName: $("bizName").value,
+    bizEmail: $("bizEmail").value,
+    bizAddress: $("bizAddress").value,
+    clientName: $("clientName").value,
+    clientEmail: $("clientEmail").value,
+    invNo: $("invNo").value,
+    invDate: $("invDate").value,
+    dueDate: $("dueDate").value,
+    taxRate: $("taxRate").value,
+    discountType: $("discountType").value,
+    discount: $("discount").value,
+    items,
+  };
+}
+function applyForm(data) {
+  $("bizName").value = data.bizName || "";
+  $("bizEmail").value = data.bizEmail || "";
+  $("bizAddress").value = data.bizAddress || "";
+  $("clientName").value = data.clientName || "";
+  $("clientEmail").value = data.clientEmail || "";
+  $("invNo").value = data.invNo || nextInvoiceNumber();
+  $("invDate").value = data.invDate || toISODate(new Date());
+  $("dueDate").value = data.dueDate || "";
+  $("taxRate").value = data.taxRate ?? 0;
+  $("discountType").value = data.discountType || "fixed";
+  $("discount").value = data.discount ?? 0;
+  items = Array.isArray(data.items) && data.items.length ? data.items : items;
+}
+function saveDraft() {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(collectForm()));
+  } catch (_) { /* storage full or blocked — app still works */ }
+}
+function loadDraft() {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+// --- Saved invoices: list, load back, delete ---
+function getSaved() {
+  try {
+    return JSON.parse(localStorage.getItem(SAVED_KEY) || "[]");
+  } catch (_) {
+    return [];
+  }
+}
+function renderSaved() {
+  const saved = getSaved();
+  $("savedEmpty").style.display = saved.length ? "none" : "";
+  $("savedList").innerHTML = saved
+    .map(
+      (inv, i) => `<li>
+        <span><strong>${esc(inv.invNo)}</strong> · ${esc(inv.clientName || "No client")} · ${money(inv.total)} · ${prettyDate(inv.invDate)}</span>
+        <span class="saved-actions">
+          <button data-load="${i}">Load</button>
+          <button data-delete="${i}">Delete</button>
+        </span>
+      </li>`
+    )
+    .join("");
+  $("savedList").querySelectorAll("[data-load]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      applyForm(saved[Number(btn.dataset.load)]);
+      renderItems();
+      renderPreview();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
+  $("savedList").querySelectorAll("[data-delete]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const list = getSaved();
+      list.splice(Number(btn.dataset.delete), 1);
+      localStorage.setItem(SAVED_KEY, JSON.stringify(list));
+      renderSaved();
+    });
+  });
+}
+
+$("addItemBtn").addEventListener("click", () => {
   items.push({ desc: "", qty: 1, price: 0 });
   renderItems();
   renderPreview();
 });
 
-$("invDate").valueAsDate = new Date();
+$("saveBtn").addEventListener("click", () => {
+  const { total } = calcTotals();
+  const saved = getSaved();
+  saved.unshift({ ...collectForm(), total, savedAt: new Date().toISOString() });
+  localStorage.setItem(SAVED_KEY, JSON.stringify(saved));
+  bumpInvoiceCounter();
+  $("invNo").value = nextInvoiceNumber(); // next invoice starts with a fresh number
+  renderSaved();
+  renderPreview();
+  const note = $("saveNote");
+  note.textContent = "Saved ✓";
+  setTimeout(() => (note.textContent = ""), 2500);
+});
+
+// --- Start: restore the draft, or fresh defaults (today, due in 14 days) ---
+const draft = loadDraft();
+if (draft) {
+  applyForm(draft);
+} else {
+  const due = new Date();
+  due.setDate(due.getDate() + 14);
+  $("invNo").value = nextInvoiceNumber();
+  $("invDate").valueAsDate = new Date();
+  $("dueDate").value = toISODate(due);
+}
 renderItems();
 renderPreview();
+renderSaved();

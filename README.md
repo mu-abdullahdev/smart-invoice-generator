@@ -4,17 +4,20 @@ Create clean, professional invoices for small businesses — in the browser, no 
 
 Open `index.html` and start invoicing.
 
-## What it does (Day 1)
+## What it does
 
 - Business + client details
 - Add / remove invoice items (description, quantity, price)
 - Live totals: subtotal, tax %, discount, grand total
-- Automatic invoice number and date
+- Automatic invoice numbers (`INV-2026-001`, increments on every save)
+- Invoice date + due date (defaults to 14 days from today)
+- Discount as a fixed amount or a % of the subtotal
+- Save invoices in the browser (localStorage) — load them back or delete them
+- Your unfinished invoice is auto-saved as a draft and restored on reopen
 - Print / save as PDF from the browser
 
 ## Coming this week
 
-- Day 2: tax / discount controls, save invoices in the browser
 - Day 3: saved clients + saved invoices
 - Day 4: polished print / PDF layout
 - Day 5: mobile responsive + validation
@@ -26,11 +29,11 @@ Open `index.html` and start invoicing.
 1. Open `index.html` in any browser.
 2. Fill in your business and client details.
 3. Add items. Totals update live.
-4. Click **Print / Save PDF** to print or save the invoice.
+4. Click **Save invoice** to keep it in the browser, or **Print / Save PDF** to print or save it.
 
 ## Tech
 
-Plain HTML, CSS and JavaScript. No build step, no dependencies.
+Plain HTML, CSS and JavaScript. No build step, no dependencies. Invoices are stored in the browser's localStorage — nothing leaves your computer.
 
 ## Author
 
