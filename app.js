@@ -1,10 +1,12 @@
-// Smart Invoice Generator — Day 2
-// Auto invoice numbers, due date, tax / discount modes,
-// and saving invoices in the browser (localStorage).
+// Smart Invoice Generator — Day 3
+// Client list: save repeat clients once, pick one to fill the
+// "Bill to" fields (name, email, address). Saved invoices can be
+// loaded back from the list below (added Day 2).
 
 const DRAFT_KEY = "sig-draft-v1";
 const SAVED_KEY = "sig-invoices-v1";
 const COUNTER_KEY = "sig-invoice-counter-v1";
+const CLIENTS_KEY = "sig-clients-v1";
 
 let items = [
   { desc: "Website design", qty: 1, price: 250 },
@@ -84,7 +86,7 @@ function renderPreview() {
   $("pvNo").textContent = $("invNo").value || "";
   $("pvDate").textContent = $("invDate").value ? "Date: " + prettyDate($("invDate").value) : "";
   $("pvDue").textContent = $("dueDate").value ? "Due: " + prettyDate($("dueDate").value) : "";
-  $("pvClient").textContent = [$("clientName").value, $("clientEmail").value].filter(Boolean).join(" · ") || "—";
+  $("pvClient").textContent = [$("clientName").value, $("clientEmail").value, $("clientAddress").value].filter(Boolean).join(" · ") || "—";
   $("pvSubtotal").textContent = money(subtotal);
   $("pvTax").textContent = money(tax);
   $("pvDiscount").textContent = money(discount);
@@ -109,6 +111,7 @@ function collectForm() {
     bizAddress: $("bizAddress").value,
     clientName: $("clientName").value,
     clientEmail: $("clientEmail").value,
+    clientAddress: $("clientAddress").value,
     invNo: $("invNo").value,
     invDate: $("invDate").value,
     dueDate: $("dueDate").value,
@@ -124,6 +127,7 @@ function applyForm(data) {
   $("bizAddress").value = data.bizAddress || "";
   $("clientName").value = data.clientName || "";
   $("clientEmail").value = data.clientEmail || "";
+  $("clientAddress").value = data.clientAddress || "";
   $("invNo").value = data.invNo || nextInvoiceNumber();
   $("invDate").value = data.invDate || toISODate(new Date());
   $("dueDate").value = data.dueDate || "";
@@ -145,6 +149,81 @@ function loadDraft() {
     return null;
   }
 }
+
+// --- Clients: saved once, picked to fill the "Bill to" fields ---
+function getClients() {
+  try {
+    return JSON.parse(localStorage.getItem(CLIENTS_KEY) || "[]");
+  } catch (_) {
+    return [];
+  }
+}
+function fillClient(c) {
+  if (!c) return;
+  $("clientName").value = c.name || "";
+  $("clientEmail").value = c.email || "";
+  $("clientAddress").value = c.address || "";
+  renderPreview();
+}
+function renderClients() {
+  const clients = getClients();
+  $("clientsEmpty").style.display = clients.length ? "none" : "";
+  $("clientsList").innerHTML = clients
+    .map(
+      (c, i) => `<li>
+        <span><strong>${esc(c.name)}</strong>${c.email ? " · " + esc(c.email) : ""}${c.address ? " · " + esc(c.address) : ""}</span>
+        <span class="saved-actions">
+          <button data-use="${i}">Use</button>
+          <button data-del-client="${i}">Delete</button>
+        </span>
+      </li>`
+    )
+    .join("");
+  $("clientsList").querySelectorAll("[data-use]").forEach((btn) => {
+    btn.addEventListener("click", () => fillClient(clients[Number(btn.dataset.use)]));
+  });
+  $("clientsList").querySelectorAll("[data-del-client]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const list = getClients();
+      list.splice(Number(btn.dataset.delClient), 1);
+      localStorage.setItem(CLIENTS_KEY, JSON.stringify(list));
+      renderClients();
+    });
+  });
+
+  // Keep the "Saved client" dropdown in the Bill to card in sync.
+  const sel = $("clientSelect");
+  const current = sel.value;
+  sel.innerHTML =
+    `<option value="">Choose a saved client…</option>` +
+    clients.map((c, i) => `<option value="${i}">${esc(c.name)}</option>`).join("");
+  sel.value = clients[current] ? current : "";
+}
+$("addClientBtn").addEventListener("click", () => {
+  const name = $("newClientName").value.trim();
+  if (!name) {
+    $("newClientName").focus();
+    return;
+  }
+  const record = {
+    name,
+    email: $("newClientEmail").value.trim(),
+    address: $("newClientAddress").value.trim(),
+  };
+  const clients = getClients();
+  const existing = clients.findIndex((c) => c.name.toLowerCase() === name.toLowerCase());
+  if (existing >= 0) clients[existing] = record; // same name: update instead of duplicating
+  else clients.push(record);
+  localStorage.setItem(CLIENTS_KEY, JSON.stringify(clients));
+  $("newClientName").value = "";
+  $("newClientEmail").value = "";
+  $("newClientAddress").value = "";
+  renderClients();
+});
+$("clientSelect").addEventListener("change", () => {
+  const i = $("clientSelect").value;
+  if (i !== "") fillClient(getClients()[Number(i)]);
+});
 
 // --- Saved invoices: list, load back, delete ---
 function getSaved() {
@@ -220,3 +299,4 @@ if (draft) {
 renderItems();
 renderPreview();
 renderSaved();
+renderClients();

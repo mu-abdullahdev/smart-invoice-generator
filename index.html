@@ -28,13 +28,30 @@
 
   <section class="card">
     <h2>Bill to</h2>
+    <label>Saved client
+      <select id="clientSelect">
+        <option value="">Choose a saved client…</option>
+      </select>
+    </label>
     <label>Client name <input id="clientName" placeholder="Client / company name" oninput="renderPreview()"></label>
     <label>Client email <input id="clientEmail" type="email" placeholder="client@company.com" oninput="renderPreview()"></label>
+    <label>Client address <input id="clientAddress" placeholder="Street, City, Country" oninput="renderPreview()"></label>
     <div class="row3">
       <label>Invoice no. <input id="invNo" oninput="renderPreview()"></label>
       <label>Date <input id="invDate" type="date" oninput="renderPreview()"></label>
       <label>Due date <input id="dueDate" type="date" oninput="renderPreview()"></label>
     </div>
+  </section>
+
+  <section class="card">
+    <h2>Clients</h2>
+    <p class="muted">Save repeat clients once, then pick them from the list when billing.</p>
+    <label>Client name <input id="newClientName" placeholder="Client / company name"></label>
+    <label>Email <input id="newClientEmail" type="email" placeholder="client@company.com"></label>
+    <label>Address <input id="newClientAddress" placeholder="Street, City, Country"></label>
+    <button class="btn-secondary" id="addClientBtn">+ Save client</button>
+    <p class="muted" id="clientsEmpty">No clients saved yet.</p>
+    <ul id="clientsList" class="saved-list"></ul>
   </section>
 
   <section class="card wide">
@@ -93,7 +110,7 @@
   </section>
 </main>
 
-<footer><p>Built by Muhammad Abdullah · Smart Invoice Generator — Week 1, Day 2</p></footer>
+<footer><p>Built by Muhammad Abdullah · Smart Invoice Generator — Week 1, Day 3</p></footer>
 <script src="app.js"></script>
 </body>
 </html>

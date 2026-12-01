@@ -33,6 +33,7 @@ td input { margin: 0; padding: 7px 8px; }
 .saved-actions { display: flex; gap: 8px; flex-shrink: 0; }
 .saved-actions button { background: #e2e8f0; border: 0; border-radius: 6px; padding: 6px 10px; font-weight: 600; cursor: pointer; }
 .saved-actions button:hover { background: #cbd5e1; }
+#clientsList { margin-top: 12px; }
 .invoice { border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px; background: #fff; }
 .inv-head { display: flex; justify-content: space-between; gap: 16px; border-bottom: 2px solid #0f766e; padding-bottom: 12px; margin-bottom: 12px; }
 .inv-head h3 { margin: 0; }
