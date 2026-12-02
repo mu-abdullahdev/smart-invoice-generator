@@ -1,4 +1,4 @@
-// Smart Invoice Generator — Day 3
+// Smart Invoice Generator — Day 4
 // Client list: save repeat clients once, pick one to fill the
 // "Bill to" fields (name, email, address). Saved invoices can be
 // loaded back from the list below (added Day 2).
@@ -86,7 +86,11 @@ function renderPreview() {
   $("pvNo").textContent = $("invNo").value || "";
   $("pvDate").textContent = $("invDate").value ? "Date: " + prettyDate($("invDate").value) : "";
   $("pvDue").textContent = $("dueDate").value ? "Due: " + prettyDate($("dueDate").value) : "";
-  $("pvClient").textContent = [$("clientName").value, $("clientEmail").value, $("clientAddress").value].filter(Boolean).join(" · ") || "—";
+  // Bill-to block: client name on its own line, email + address below it.
+  // (Guarded so a half-updated page still renders.)
+  const pvName = $("pvClientName"), pvMeta = $("pvClientMeta");
+  if (pvName) pvName.textContent = $("clientName").value || "—";
+  if (pvMeta) pvMeta.textContent = [$("clientEmail").value, $("clientAddress").value].filter(Boolean).join(" · ");
   $("pvSubtotal").textContent = money(subtotal);
   $("pvTax").textContent = money(tax);
   $("pvDiscount").textContent = money(discount);

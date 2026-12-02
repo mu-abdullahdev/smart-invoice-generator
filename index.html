@@ -93,24 +93,41 @@
     <h2>Invoice preview</h2>
     <div id="preview" class="invoice">
       <div class="inv-head">
-        <div><h3 id="pvBiz">Your Business</h3><p id="pvBizMeta"></p></div>
-        <div class="inv-meta"><h3>INVOICE</h3><p id="pvNo"></p><p id="pvDate"></p><p id="pvDue"></p></div>
+        <div>
+          <h3 id="pvBiz">Your Business</h3>
+          <p id="pvBizMeta"></p>
+        </div>
+        <div class="inv-meta">
+          <h3>INVOICE</h3>
+          <p id="pvNo"></p>
+          <p id="pvDate"></p>
+          <p id="pvDue"></p>
+        </div>
       </div>
-      <p><strong>Bill to:</strong> <span id="pvClient">—</span></p>
-      <table><thead><tr><th>Description</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead>
-      <tbody id="pvItems"></tbody></table>
+      <div class="inv-billto">
+        <p class="inv-label">Bill to</p>
+        <p class="inv-client" id="pvClientName">—</p>
+        <p id="pvClientMeta"></p>
+      </div>
+      <table class="inv-table">
+        <thead><tr><th>Description</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead>
+        <tbody id="pvItems"></tbody>
+      </table>
       <div class="pv-totals">
         <p>Subtotal: <strong id="pvSubtotal">$0.00</strong></p>
         <p>Tax: <strong id="pvTax">$0.00</strong></p>
         <p>Discount: <strong id="pvDiscount">$0.00</strong></p>
       </div>
-      <p class="grand">Total due: <strong id="pvTotal">$0.00</strong></p>
-      <p class="thanks">Thank you for your business.</p>
+      <p class="grand inv-total">Total due: <strong id="pvTotal">$0.00</strong></p>
+      <div class="inv-foot">
+        <p class="thanks">Thank you for your business.</p>
+        <p class="inv-terms">Payment is due by the date shown above. Please include the invoice number with your payment.</p>
+      </div>
     </div>
   </section>
 </main>
 
-<footer><p>Built by Muhammad Abdullah · Smart Invoice Generator — Week 1, Day 3</p></footer>
+<footer><p>Built by Muhammad Abdullah · Smart Invoice Generator — Week 1, Day 4</p></footer>
 <script src="app.js"></script>
 </body>
 </html>
