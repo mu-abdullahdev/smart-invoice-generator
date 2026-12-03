@@ -36,6 +36,25 @@ td input { margin: 0; padding: 7px 8px; }
 #clientsList { margin-top: 12px; }
 footer { text-align: center; color: #64748b; font-size: 13px; padding: 18px; }
 
+.btn-primary:hover { background: #d97706; }
+.btn-secondary:hover { background: #0d5c56; }
+.btn-primary:active, .btn-secondary:active { transform: translateY(1px); }
+input:focus, select:focus { outline: 2px solid #0f766e; outline-offset: 1px; border-color: #0f766e; }
+button:focus-visible { outline: 2px solid #0f2a43; outline-offset: 2px; }
+.card { box-shadow: 0 1px 3px rgba(15, 42, 67, 0.06); }
+.items-table [data-del] { background: #fee2e2; color: #b91c1c; border: 0; border-radius: 6px; padding: 6px 10px; font-weight: 700; cursor: pointer; }
+.items-table [data-del]:hover { background: #fecaca; }
+.items-table td input[type="number"] { min-width: 64px; }
+
+/* --- Validation: red border on bad fields, banner listing every problem --- */
+input.field-error, select.field-error { border-color: #dc2626; background: #fef2f2; }
+input.field-error:focus, select.field-error:focus { outline-color: #dc2626; border-color: #dc2626; }
+.form-errors { grid-column: 1 / -1; display: none; background: #fef2f2; border: 1px solid #fecaca; border-left: 4px solid #dc2626; border-radius: 10px; padding: 14px 16px; color: #7f1d1d; font-size: 14px; }
+.form-errors.show { display: block; }
+.form-errors strong { display: block; margin-bottom: 6px; }
+.form-errors ul { margin: 0; padding-left: 18px; }
+.form-errors li { margin: 2px 0; }
+
 /* --- Invoice preview: clean, professional layout --- */
 .invoice { border: 1px solid #e2e8f0; border-radius: 10px; padding: 26px 28px; background: #fff; border-top: 6px solid #0f766e; }
 .inv-head { display: flex; justify-content: space-between; gap: 16px; border-bottom: 1px solid #e2e8f0; padding-bottom: 16px; margin-bottom: 18px; }
@@ -61,7 +80,23 @@ footer { text-align: center; color: #64748b; font-size: 13px; padding: 18px; }
 @media (max-width: 700px) {
   .layout { grid-template-columns: 1fr; }
   .row, .row3 { grid-template-columns: 1fr; }
-  table { display: block; overflow-x: auto; }
+  .topbar { padding: 16px; }
+  .topbar h1 { font-size: 18px; }
+  .topbar .btn-primary { width: 100%; min-height: 44px; }
+  .btn-primary, .btn-secondary { min-height: 44px; }
+  .discount-row { flex-wrap: wrap; }
+  .discount-row select { width: 100%; }
+  input, select { padding: 11px 10px; font-size: 16px; }
+  /* Items table becomes stacked cards — no horizontal scrolling */
+  .items-table thead { display: none; }
+  .items-table, .items-table tbody, .items-table tr, .items-table td { display: block; width: 100%; }
+  .items-table tbody tr { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+  .items-table td { border: 0; padding: 4px 0; }
+  .items-table td::before { content: attr(data-label); display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #64748b; margin-bottom: 2px; }
+  .items-table td:first-child { grid-column: 1 / -1; }
+  .items-table td:nth-child(4) { grid-column: 1 / -1; text-align: right; font-weight: 700; }
+  .items-table td:last-child { grid-column: 1 / -1; text-align: right; }
+  .items-table td:last-child::before { display: none; }
   .saved-list li { flex-direction: column; align-items: flex-start; }
   .invoice { padding: 18px; }
   .inv-head { flex-direction: column; }

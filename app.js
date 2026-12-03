@@ -1,7 +1,7 @@
-// Smart Invoice Generator — Day 4
-// Client list: save repeat clients once, pick one to fill the
-// "Bill to" fields (name, email, address). Saved invoices can be
-// loaded back from the list below (added Day 2).
+// Smart Invoice Generator — Day 5
+// UI polish + mobile layout + validation: an invoice cannot be saved
+// or printed until business name, client, items, amounts and dates
+// are all valid. Errors are listed in a banner and marked on the fields.
 
 const DRAFT_KEY = "sig-draft-v1";
 const SAVED_KEY = "sig-invoices-v1";
@@ -36,7 +36,7 @@ function bumpInvoiceCounter() {
 
 // --- Totals: tax % on subtotal, discount either % or fixed amount ---
 function calcTotals() {
-  const subtotal = items.reduce((s, it) => s + it.qty * it.price, 0);
+  const subtotal = items.reduce((s, it) => s + Math.max(0, it.qty) * Math.max(0, it.price), 0);
   const tax = subtotal * ((Number($("taxRate").value) || 0) / 100);
   const dVal = Number($("discount").value) || 0;
   const discount = $("discountType").value === "percent" ? (subtotal * dVal) / 100 : dVal;
@@ -50,10 +50,10 @@ function renderItems() {
   items.forEach((it, i) => {
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td><input value="${esc(it.desc)}" data-i="${i}" data-f="desc" placeholder="Service / product"></td>
-      <td><input type="number" min="0" value="${it.qty}" data-i="${i}" data-f="qty"></td>
-      <td><input type="number" min="0" step="0.01" value="${it.price}" data-i="${i}" data-f="price"></td>
-      <td>${money(it.qty * it.price)}</td>
+      <td data-label="Description"><input value="${esc(it.desc)}" data-i="${i}" data-f="desc" placeholder="Service / product"></td>
+      <td data-label="Qty"><input type="number" min="1" step="1" value="${it.qty}" data-i="${i}" data-f="qty"></td>
+      <td data-label="Price"><input type="number" min="0" step="0.01" value="${it.price}" data-i="${i}" data-f="price"></td>
+      <td data-label="Amount">${money(Math.max(0, it.qty) * Math.max(0, it.price))}</td>
       <td><button data-del="${i}" aria-label="Remove item">✕</button></td>`;
     body.appendChild(tr);
   });
@@ -96,15 +96,110 @@ function renderPreview() {
   $("pvDiscount").textContent = money(discount);
   $("pvTotal").textContent = money(total);
   $("pvItems").innerHTML = items
-    .map((it) => `<tr><td>${esc(it.desc) || "—"}</td><td>${it.qty}</td><td>${money(it.price)}</td><td>${money(it.qty * it.price)}</td></tr>`)
+    .map((it) => `<tr><td>${esc(it.desc) || "—"}</td><td>${Math.max(0, it.qty)}</td><td>${money(Math.max(0, it.price))}</td><td>${money(Math.max(0, it.qty) * Math.max(0, it.price))}</td></tr>`)
     .join("");
 
   // Keep the amounts column in the editor in sync without rebuilding inputs.
   document.querySelectorAll("#itemsBody tr").forEach((tr, i) => {
-    if (items[i]) tr.children[3].textContent = money(items[i].qty * items[i].price);
+    if (items[i]) tr.children[3].textContent = money(Math.max(0, items[i].qty) * Math.max(0, items[i].price));
   });
 
   saveDraft();
+}
+
+// --- Validation: block Save and Print until the invoice is complete ---
+// Each problem is { field, message }; field is an element id, or "items"
+// for a specific item input (marked via its data-i / data-f attributes).
+let validationShown = false;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validateForm() {
+  const problems = [];
+  const mark = (field, message) => problems.push({ field, message });
+
+  if (!$("bizName").value.trim()) mark("bizName", "Add your business name.");
+  if ($("bizEmail").value.trim() && !EMAIL_RE.test($("bizEmail").value.trim()))
+    mark("bizEmail", "Business email doesn't look valid.");
+  if (!$("clientName").value.trim()) mark("clientName", "Add the client's name.");
+  if ($("clientEmail").value.trim() && !EMAIL_RE.test($("clientEmail").value.trim()))
+    mark("clientEmail", "Client email doesn't look valid.");
+
+  // Items: a row counts once it has a description, a price, or qty > 1.
+  // Untouched blank rows are ignored; filled rows need a description,
+  // qty of at least 1 and a price of 0 or more.
+  const filled = items
+    .map((it, i) => ({ it, i }))
+    .filter(({ it }) => (it.desc || "").trim() || it.price > 0 || it.qty > 1);
+  if (!filled.length) mark("items", "Add at least one item.");
+  filled.forEach(({ it, i }) => {
+    if (!(it.desc || "").trim()) mark(`items:${i}:desc`, `Item ${i + 1}: add a description.`);
+    if (!(it.qty >= 1)) mark(`items:${i}:qty`, `Item ${i + 1}: quantity must be at least 1.`);
+    if (!(it.price >= 0)) mark(`items:${i}:price`, `Item ${i + 1}: price can't be negative.`);
+  });
+
+  const tax = Number($("taxRate").value);
+  if (isNaN(tax) || tax < 0 || tax > 100) mark("taxRate", "Tax must be between 0% and 100%.");
+  const dVal = Number($("discount").value);
+  if (isNaN(dVal) || dVal < 0) mark("discount", "Discount can't be negative.");
+  else if ($("discountType").value === "percent" && dVal > 100)
+    mark("discount", "Discount can't be more than 100%.");
+  else if ($("discountType").value === "fixed") {
+    const { subtotal, tax: taxAmt } = calcTotals();
+    if (dVal > subtotal + taxAmt) mark("discount", "Discount is more than the invoice total.");
+  }
+  if ($("invDate").value && $("dueDate").value && $("dueDate").value < $("invDate").value)
+    mark("dueDate", "Due date can't be before the invoice date.");
+  return problems;
+}
+
+function showErrors(problems) {
+  clearErrors();
+  if (!problems.length) return;
+  const banner = $("formErrors");
+  banner.innerHTML =
+    `<strong>Please fix ${problems.length} thing${problems.length > 1 ? "s" : ""} before saving or printing:</strong>` +
+    "<ul>" + problems.map((p) => `<li>${esc(p.message)}</li>`).join("") + "</ul>";
+  banner.classList.add("show");
+  problems.forEach(({ field }) => {
+    if (field.startsWith("items:")) {
+      const [, i, f] = field.split(":");
+      const input = document.querySelector(`#itemsBody input[data-i="${i}"][data-f="${f}"]`);
+      if (input) input.classList.add("field-error");
+    } else if (field !== "items") {
+      const el = $(field);
+      if (el) el.classList.add("field-error");
+    }
+  });
+  banner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function clearErrors() {
+  document.querySelectorAll(".field-error").forEach((el) => el.classList.remove("field-error"));
+  const banner = $("formErrors");
+  banner.classList.remove("show");
+  banner.innerHTML = "";
+}
+
+// Once errors have been shown, re-check live as the user fixes them.
+document.addEventListener("input", (e) => {
+  if (e.target.classList) e.target.classList.remove("field-error");
+  if (validationShown) {
+    const problems = validateForm();
+    if (!problems.length) clearErrors();
+    else showErrors(problems);
+  }
+});
+
+// Print is guarded the same way as Save — no printing a broken invoice.
+function printInvoice() {
+  validationShown = true;
+  const problems = validateForm();
+  if (problems.length) {
+    showErrors(problems);
+    return;
+  }
+  clearErrors();
+  window.print();
 }
 
 // --- Draft: whatever is typed is restored when the page is reopened ---
@@ -276,6 +371,13 @@ $("addItemBtn").addEventListener("click", () => {
 });
 
 $("saveBtn").addEventListener("click", () => {
+  validationShown = true;
+  const problems = validateForm();
+  if (problems.length) {
+    showErrors(problems);
+    return;
+  }
+  clearErrors();
   const { total } = calcTotals();
   const saved = getSaved();
   saved.unshift({ ...collectForm(), total, savedAt: new Date().toISOString() });

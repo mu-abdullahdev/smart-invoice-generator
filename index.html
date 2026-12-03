@@ -15,10 +15,11 @@
       <p>Professional invoices for small businesses</p>
     </div>
   </div>
-  <button class="btn-primary" onclick="window.print()">Print / Save PDF</button>
+  <button class="btn-primary" onclick="printInvoice()">Print / Save PDF</button>
 </header>
 
 <main class="layout">
+  <div class="form-errors" id="formErrors" role="alert" aria-live="polite"></div>
   <section class="card">
     <h2>Your business</h2>
     <label>Business name <input id="bizName" placeholder="e.g. Abdullah Web Studio" oninput="renderPreview()"></label>
@@ -56,7 +57,7 @@
 
   <section class="card wide">
     <h2>Items</h2>
-    <table>
+    <table class="items-table">
       <thead><tr><th>Description</th><th>Qty</th><th>Price</th><th>Amount</th><th></th></tr></thead>
       <tbody id="itemsBody"></tbody>
     </table>
@@ -127,7 +128,7 @@
   </section>
 </main>
 
-<footer><p>Built by Muhammad Abdullah · Smart Invoice Generator — Week 1, Day 4</p></footer>
+<footer><p>Built by Muhammad Abdullah · Smart Invoice Generator — Week 1, Day 5</p></footer>
 <script src="app.js"></script>
 </body>
 </html>
