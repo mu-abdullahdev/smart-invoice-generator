@@ -1,7 +1,8 @@
-// Smart Invoice Generator — Day 5
-// UI polish + mobile layout + validation: an invoice cannot be saved
-// or printed until business name, client, items, amounts and dates
-// are all valid. Errors are listed in a banner and marked on the fields.
+// Smart Invoice Generator — Day 6
+// Demo data + final README: a one-click demo invoice so anyone opening
+// the page can try saving, printing and the live totals straight away.
+// (Days 1–5: editor, tax/discount, saved invoices/clients, print layout,
+//  validation + mobile layout.)
 
 const DRAFT_KEY = "sig-draft-v1";
 const SAVED_KEY = "sig-invoices-v1";
@@ -363,6 +364,42 @@ function renderSaved() {
     });
   });
 }
+
+
+// --- Demo data: one click fills a complete, valid sample invoice ---
+// Totals to check: subtotal $750.00, tax 10% $75.00, discount 5% $37.50,
+// total due $787.50. Dates are set to today / due in 14 days.
+function loadDemo() {
+  const today = new Date();
+  const due = new Date();
+  due.setDate(due.getDate() + 14);
+  const demo = {
+    bizName: "Abdullah Web Studio",
+    bizEmail: "hello@abdullahwebstudio.com",
+    bizAddress: "Multan, Pakistan",
+    clientName: "Rose Beauty Salon",
+    clientEmail: "hello@rosebeautysalon.com",
+    clientAddress: "Main Boulevard, Lahore, Pakistan",
+    invNo: nextInvoiceNumber(),
+    invDate: toISODate(today),
+    dueDate: toISODate(due),
+    taxRate: 10,
+    discountType: "percent",
+    discount: 5,
+    items: [
+      { desc: "Website design", qty: 1, price: 450 },
+      { desc: "Booking page setup", qty: 1, price: 250 },
+      { desc: "Monthly maintenance", qty: 1, price: 50 },
+    ],
+  };
+  validationShown = false;
+  clearErrors();
+  applyForm(demo);
+  renderItems();
+  renderPreview();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+$("demoBtn").addEventListener("click", loadDemo);
 
 $("addItemBtn").addEventListener("click", () => {
   items.push({ desc: "", qty: 1, price: 0 });
