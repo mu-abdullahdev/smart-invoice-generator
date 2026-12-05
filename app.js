@@ -1,8 +1,8 @@
-// Smart Invoice Generator — Day 6
+// Smart Invoice Generator — Week 1, complete
 // Demo data + final README: a one-click demo invoice so anyone opening
 // the page can try saving, printing and the live totals straight away.
-// (Days 1–5: editor, tax/discount, saved invoices/clients, print layout,
-//  validation + mobile layout.)
+// (Days 1–6: editor, tax/discount, saved invoices/clients, print layout,
+//  validation + mobile layout, demo data + final README. Day 7: final test.)
 
 const DRAFT_KEY = "sig-draft-v1";
 const SAVED_KEY = "sig-invoices-v1";
